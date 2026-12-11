@@ -169,6 +169,28 @@ input:focus{outline:none;border-color:var(--pink);box-shadow:0 0 0 3px rgba(255,
 .hist-item .gain{text-align:right;font-weight:800;font-size:.82rem;color:var(--gold);white-space:nowrap}
 .hist-item .gain small{display:block;color:#cfa6ff}
 
+/* ---------- lista de espera ---------- */
+.waitlist{position:relative;overflow:hidden;
+  background:linear-gradient(150deg,rgba(255,46,136,.28),rgba(139,61,255,.28) 55%,rgba(37,226,255,.16));
+  border:1.5px solid rgba(255,201,60,.65);
+  box-shadow:0 0 28px rgba(255,46,136,.35)}
+.waitlist::before{content:"💌";position:absolute;right:-8px;top:-22px;font-size:6.2rem;
+  opacity:.14;transform:rotate(14deg);pointer-events:none}
+.waitlist .badge{display:inline-block;background:rgba(255,201,60,.16);color:var(--gold);
+  border:1px solid rgba(255,201,60,.6);font-size:.7rem;font-weight:900;letter-spacing:1.4px;
+  padding:5px 11px;border-radius:999px;margin-bottom:12px}
+.waitlist p{font-size:.93rem;line-height:1.55;color:var(--text);position:relative}
+.waitlist p.note{font-size:.82rem;color:var(--muted);margin-top:10px}
+.waitlist .price-row{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;
+  margin:16px 0;position:relative}
+.waitlist .price-row .price{font-size:1.9rem;font-weight:900;color:var(--gold);
+  text-shadow:0 0 18px rgba(255,201,60,.45)}
+.waitlist .price-row span{font-size:.82rem;color:var(--muted)}
+.waitlist .btn{width:100%;padding:15px 18px;font-size:1.02rem;position:relative}
+.waitlist .msg{margin-top:13px;text-align:center;font-weight:700;font-size:.9rem;color:var(--cyan)}
+.waitlist .thanks{margin-top:13px;text-align:center;font-weight:800;font-size:.95rem;color:var(--ok)}
+.waitlist .thanks small{display:block;font-weight:400;font-size:.8rem;color:var(--muted);margin-top:3px}
+
 /* ---------- navegação inferior ---------- */
 nav.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;
   display:flex;background:rgba(18,5,28,.96);backdrop-filter:blur(12px);
@@ -337,6 +359,27 @@ nav.tabbar button.active .ico{filter:drop-shadow(0 0 8px var(--pink))}
         <div id="historyList"></div>
         <button class="btn ghost small" id="resetBtn" style="margin-top:6px">Recomeçar o jogo</button>
       </section>
+
+      <section class="view" id="view-lista">
+        <h2 class="sec">💌 Lista de espera — Casal Fundador<small>Entre agora e seja avisado primeiro.</small></h2>
+        <div class="card waitlist">
+          <span class="badge">CONDIÇÃO DE LANÇAMENTO</span>
+          <p>Quem entra na lista garante a condição de lançamento do
+            <strong>plano vitalício</strong> e é avisado primeiro quando as
+            vagas de Casal Fundador abrirem. 💘</p>
+          <div class="price-row">
+            <span class="price">R$ 79,90</span>
+            <span>plano vitalício, na condição de lançamento pra quem estiver na lista</span>
+          </div>
+          <button class="btn gold" id="waitlistBtn" type="button">Quero entrar na lista 💌</button>
+          <p class="msg" id="waitlistMsg" aria-live="polite" hidden></p>
+          <p class="thanks" id="waitlistThanks" hidden>Você está a um passo 💌
+            <small>Se ainda não preencheu o formulário, é só tocar no botão de novo.</small></p>
+          <p class="note">O app completo ainda está em construção — esta versão é a
+            demonstração jogável pra vocês testarem a ideia. Sem promessa de data:
+            quem estiver na lista fica sabendo primeiro, direto no contato informado.</p>
+        </div>
+      </section>
     </div>
   </div>
 </main>
@@ -347,6 +390,7 @@ nav.tabbar button.active .ico{filter:drop-shadow(0 0 8px var(--pink))}
   <button data-view="criar"><span class="ico">➕</span>Criar</button>
   <button data-view="loja"><span class="ico">🎁</span>Loja</button>
   <button data-view="historico"><span class="ico">🏆</span>Histórico</button>
+  <button data-view="lista"><span class="ico">💌</span>Lista</button>
 </nav>
 
 <!-- modal genérico -->
@@ -357,6 +401,13 @@ nav.tabbar button.active .ico{filter:drop-shadow(0 0 8px var(--pink))}
 
 <script>
 "use strict";
+/* ================= configuração =================
+   Cole aqui, entre as aspas, a URL do formulário da lista de espera
+   (Google Forms). Exemplo:
+   const WAITLIST_FORM_URL = "https://forms.gle/xxxxxxxxxxxx";
+   Enquanto estiver vazia, o botão mostra um aviso amigável na seção. */
+const WAITLIST_FORM_URL = "https://docs.google.com/forms/d/e/1FAIpQLSfOJ2YJMz7Rsccx6pOSiaMzCtb59WZ_tFMsWoGimDfXLCvddg/viewform";
+
 /* ================= estado ================= */
 var STORE_KEY = "missao-a-dois-v1";
 var seedMissions = [
@@ -622,6 +673,29 @@ $("#installBtn").addEventListener("click",function(){
       '<button class="btn" onclick="closeModal()">Entendi 💘</button>');
   }
 });
+
+/* ================= lista de espera ================= */
+var WAITLIST_KEY = "missao-a-dois-waitlist-clicked";
+function renderWaitlistState(){
+  var clicked=false;
+  try{ clicked=!!localStorage.getItem(WAITLIST_KEY); }catch(e){}
+  $("#waitlistThanks").hidden=!clicked;
+  if(clicked) $("#waitlistBtn").textContent="Entrar na lista de novo 💌";
+}
+$("#waitlistBtn").addEventListener("click",function(){
+  try{ localStorage.setItem(WAITLIST_KEY,JSON.stringify({clickedAt:new Date().toISOString()})); }catch(e){}
+  renderWaitlistState();
+  var msg=$("#waitlistMsg");
+  var url=(WAITLIST_FORM_URL||"").trim();
+  if(url){
+    window.open(url,"_blank","noopener");
+    msg.textContent="Abrimos o formulário em outra aba 💌 É só preencher pra garantir seu lugar.";
+  }else{
+    msg.textContent="A lista abre em instantes — volta aqui já já 💌";
+  }
+  msg.hidden=false;
+});
+renderWaitlistState();
 
 /* ================= service worker ================= */
 if("serviceWorker" in navigator){
